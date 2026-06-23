@@ -1,0 +1,22 @@
+{
+  "name": "悦意科技销售部客户管理系统",
+  "short_name": "悦意CRM",
+  "description": "悦意科技销售部客户管理、订单跟踪、销售团队管理",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f7fa",
+  "theme_color": "#1a1a2e",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "https://cdn.jsdelivr.net/npm/emoji-datasource-apple/img/apple/64/1f4c8.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/npm/emoji-datasource-apple/img/apple/64/1f4c8.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

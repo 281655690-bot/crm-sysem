@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>悦意科技销售部客户管理系统</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="悦意科技销售部客户管理系统">
+    <link rel="apple-touch-icon" href="https://cdn.jsdelivr.net/npm/emoji-datasource-apple/img/apple/64/1f4c8.png">
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <script src="https://imgcache.qq.com/qcloud/cloudbase-js-sdk/1.7.1/cloudbase.js"></script>
+    <script src="https://imgcache.qq.com/qcloud/cloudbase-js-sdk/1.7.1/cloudbase.auth.js"></script>
+    <script src="https://imgcache.qq.com/qcloud/cloudbase-js-sdk/1.7.1/cloudbase.database.js"></script>
+</head>
+<body>
+    <!-- 登录页面 -->
+    <div id="login-page" class="login-page">
+        <div class="login-card">
+            <h1>悦意科技销售部客户管理系统</h1>
+            <p class="login-subtitle">请选择登录角色</p>
+            <div class="login-options">
+                <div class="login-option" data-role="clerk">
+                    <div class="login-icon">👩‍💼</div>
+                    <div class="login-label">文员</div>
+                    <div class="login-desc">全部客户管理权限</div>
+                </div>
+                <div class="login-option" data-role="salesperson">
+                    <div class="login-icon">🧑‍💼</div>
+                    <div class="login-label">销售人员</div>
+                    <div class="login-desc">仅管理自己的客户</div>
+                </div>
+            </div>
+            <div class="login-salesperson-select" id="salespersonLoginSelect" style="display:none">
+                <div class="form-group">
+                    <label>选择你的姓名</label>
+                    <select id="loginSalespersonSelect"></select>
+                </div>
+            </div>
+            <div class="login-form" id="loginForm" style="display:none">
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="loginPassword" placeholder="请输入密码">
+                </div>
+                <button class="btn btn-primary btn-block" id="loginSubmitBtn">登录</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主应用 -->
+    <div id="app-container" class="app" style="display:none">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>客户管理系统</h1>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#dashboard" class="nav-item active" data-page="dashboard">
+                    <span class="icon">📊</span>
+                    <span>数据看板</span>
+                </a>
+                <a href="#customers" class="nav-item" data-page="customers">
+                    <span class="icon">👥</span>
+                    <span>客户档案</span>
+                </a>
+                <a href="#public-pool" class="nav-item" data-page="public-pool">
+                    <span class="icon">🌐</span>
+                    <span>公共库</span>
+                </a>
+                <a href="#orders" class="nav-item" data-page="orders">
+                    <span class="icon">📋</span>
+                    <span>订单管理</span>
+                </a>
+                <a href="#salespeople" class="nav-item admin-only" data-page="salespeople">
+                    <span class="icon">🎯</span>
+                    <span>销售人员</span>
+                </a>
+                <a href="#claim-review" class="nav-item admin-only" data-page="claim-review">
+                    <span class="icon">✅</span>
+                    <span>认领审核</span>
+                </a>
+                <a href="#logs" class="nav-item admin-only" data-page="logs">
+                    <span class="icon">📝</span>
+                    <span>操作日志</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info" id="userInfo">
+                    <div class="user-role" id="userRole">👩‍💼 文员</div>
+                    <button class="btn btn-secondary btn-sm" id="changePasswordBtn" style="margin-bottom:8px;width:100%">🔒 修改密码</button>
+                    <button class="btn btn-secondary btn-sm" id="syncSettingsBtn" style="margin-bottom:8px;width:100%">☁️ 云端同步</button>
+                    <button class="btn btn-danger btn-sm" id="logoutBtn" style="width:100%">退出登录</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 顶部栏 -->
+            <header class="topbar">
+                <h2 id="pageTitle">数据看板</h2>
+                <div class="topbar-actions">
+                    <span class="current-user" id="currentUser"></span>
+                    <span class="current-date" id="currentDate"></span>
+                </div>
+            </header>
+
+            <!-- 页面内容 -->
+            <div class="page-content">
+                <!-- 数据看板 -->
+                <div id="dashboard-page" class="page active">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #e3f2fd; color: #1976d2;">👥</div>
+                            <div class="stat-info">
+                                <h3 id="totalCustomers">0</h3>
+                                <p>客户总数</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #e8f5e9; color: #388e3c;">✅</div>
+                            <div class="stat-info">
+                                <h3 id="activeCustomers">0</h3>
+                                <p>归属客户</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #fff3e0; color: #f57c00;">🌐</div>
+                            <div class="stat-info">
+                                <h3 id="publicPoolCustomers">0</h3>
+                                <p>公共库客户</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #fce4ec; color: #c2185b;">📋</div>
+                            <div class="stat-info">
+                                <h3 id="totalOrders">0</h3>
+                                <p>订单总数</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #f3e5f5; color: #7b1fa2;">💰</div>
+                            <div class="stat-info">
+                                <h3 id="totalAmount">¥0</h3>
+                                <p>订单总金额</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #e0f2f1; color: #00796b;">🎯</div>
+                            <div class="stat-info">
+                                <h3 id="totalSalespeople">0</h3>
+                                <p>销售人员</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-sections">
+                        <div class="section-card">
+                            <h3>即将划拨到公共库的客户</h3>
+                            <div class="table-container">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>客户名称</th>
+                                            <th>归属销售</th>
+                                            <th>建档时间</th>
+                                            <th>最后订单</th>
+                                            <th>状态</th>
+                                            <th>剩余天数</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="atRiskCustomers"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="section-card">
+                            <h3>本月订单趋势</h3>
+                            <div class="chart-placeholder" id="monthlyChart">
+                                <div class="chart-bars" id="chartBars"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 客户档案 -->
+                <div id="customers-page" class="page">
+                    <div class="page-toolbar">
+                        <div class="search-box">
+                            <input type="text" id="customerSearch" placeholder="搜索客户名称...">
+                            <button class="btn btn-primary" id="searchBtn">搜索</button>
+                        </div>
+                        <div>
+                            <button class="btn btn-secondary" id="exportCustomersBtn">📥 导出客户</button>
+                            <span class="admin-only">
+                                <button class="btn btn-secondary" id="batchImportCustomerBtn">批量导入</button>
+                                <button class="btn btn-primary" id="addCustomerBtn">+ 新建客户</button>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>客户编码</th>
+                                    <th>客户名称</th>
+                                    <th>联系方式</th>
+                                    <th>归属销售</th>
+                                    <th>建档时间</th>
+                                    <th>合同开始</th>
+                                    <th>合同结束</th>
+                                    <th>最后订单</th>
+                                    <th>订单金额</th>
+                                    <th>状态</th>
+                                    <th>备注</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customersTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 公共库 -->
+                <div id="public-pool-page" class="page">
+                    <div class="page-toolbar">
+                        <div class="search-box">
+                            <input type="text" id="poolSearch" placeholder="搜索客户名称...">
+                            <button class="btn btn-primary" id="poolSearchBtn">搜索</button>
+                        </div>
+                        <button class="btn btn-primary admin-only" id="addPublicPoolCustomerBtn">+ 新增公共库客户</button>
+                    </div>
+                    <div class="info-banner">
+                        <span class="icon">ℹ️</span>
+                        <span>公共库中的客户可分配给任意销售人员。新客户3个月未成交或老客户6个月无新订单将自动进入公共库。</span>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>客户编码</th>
+                                    <th>客户名称</th>
+                                    <th>联系方式</th>
+                                    <th>原归属销售</th>
+                                    <th>进入公共库时间</th>
+                                    <th>订单历史</th>
+                                    <th>备注</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="publicPoolTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 订单管理 -->
+                <div id="orders-page" class="page">
+                    <div class="page-toolbar">
+                        <div>
+                            <button class="btn btn-secondary" id="exportOrdersBtn">📥 导出订单</button>
+                            <button class="btn btn-primary" id="importOrderBtn">+ 导入订单</button>
+                        </div>
+                    </div>
+                    <div class="info-banner">
+                        <span class="icon">ℹ️</span>
+                        <span>每月月底结算提成时，可手动导入订单数据。系统会根据客户名称自动匹配。</span>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>订单编号</th>
+                                    <th>客户名称</th>
+                                    <th>订单日期</th>
+                                    <th>金额</th>
+                                    <th>录入时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 销售人员 -->
+                <div id="salespeople-page" class="page">
+                    <div class="page-toolbar">
+                        <button class="btn btn-primary" id="addSalespersonBtn">+ 添加销售</button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>姓名</th>
+                                    <th>登录密码</th>
+                                    <th>客户数量</th>
+                                    <th>订单数量</th>
+                                    <th>订单金额</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="salespeopleTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 认领审核 -->
+                <div id="claim-review-page" class="page">
+                    <div class="page-toolbar">
+                        <h3>公共库客户认领申请</h3>
+                    </div>
+                    <div class="info-banner">
+                        <span class="icon">ℹ️</span>
+                        <span>销售人员提交的公共库客户认领申请，审批通过后客户将归属该销售人员。</span>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>申请时间</th>
+                                    <th>申请人</th>
+                                    <th>客户名称</th>
+                                    <th>客户编码</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="claimReviewTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 移动端底部导航 -->
+        <nav class="mobile-nav" id="mobileNav">
+            <a href="#dashboard" class="mobile-nav-item active" data-page="dashboard">
+                <span class="icon">📊</span>
+                <span>看板</span>
+            </a>
+            <a href="#customers" class="mobile-nav-item" data-page="customers">
+                <span class="icon">👥</span>
+                <span>客户</span>
+            </a>
+            <a href="#public-pool" class="mobile-nav-item" data-page="public-pool">
+                <span class="icon">🌐</span>
+                <span>公共库</span>
+            </a>
+            <a href="#orders" class="mobile-nav-item" data-page="orders">
+                <span class="icon">📋</span>
+                <span>订单</span>
+            </a>
+            <a href="#settings" class="mobile-nav-item" data-page="settings">
+                <span class="icon">⚙️</span>
+                <span>设置</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- 新建客户弹窗 -->
+    <div class="modal" id="customerModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="customerModalTitle">新建客户</h3>
+                <button class="modal-close" id="closeCustomerModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="customerForm">
+                    <input type="hidden" id="customerId">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>客户编码</label>
+                            <input type="text" id="customerCode" placeholder="留空自动生成">
+                        </div>
+                        <div class="form-group">
+                            <label>客户名称 <span class="required">*</span></label>
+                            <input type="text" id="customerName" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>归属销售</label>
+                            <select id="customerSalesperson"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>联系电话</label>
+                            <input type="text" id="customerPhone">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>邮箱</label>
+                            <input type="email" id="customerEmail">
+                        </div>
+                        <div class="form-group">
+                            <label>地址</label>
+                            <input type="text" id="customerAddress">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>合同开始时间</label>
+                            <input type="date" id="contractStartDate">
+                        </div>
+                        <div class="form-group">
+                            <label>合同结束时间</label>
+                            <input type="date" id="contractEndDate">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>特殊情况备注</label>
+                        <textarea id="customerNotes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelCustomerBtn">取消</button>
+                <button class="btn btn-primary" id="saveCustomerBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 导入订单弹窗 -->
+    <div class="modal" id="orderModal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h3>导入订单</h3>
+                <button class="modal-close" id="closeOrderModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="info-banner">
+                    <span class="icon">💡</span>
+                    <span>支持粘贴文本或上传 CSV 文件。格式：客户名称,订单日期(YYYY-MM-DD),金额。每行一条。</span>
+                </div>
+                <div class="form-group">
+                    <label>上传 CSV 文件</label>
+                    <input type="file" id="orderFileInput" accept=".csv,.txt" style="margin-bottom:12px;">
+                </div>
+                <div class="form-group">
+                    <label>订单数据（也可手动粘贴）</label>
+                    <textarea id="orderData" rows="10" placeholder="张三,2024-01-15,5000&#10;李四,2024-01-16,8000&#10;..."></textarea>
+                </div>
+                <div class="import-preview" id="importPreview"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelOrderBtn">取消</button>
+                <button class="btn btn-primary" id="saveOrderBtn">导入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加销售弹窗 -->
+    <div class="modal" id="salespersonModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>添加销售人员</h3>
+                <button class="modal-close" id="closeSalespersonModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="salespersonForm">
+                    <div class="form-group">
+                        <label>姓名 <span class="required">*</span></label>
+                        <input type="text" id="salespersonName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>登录密码</label>
+                        <input type="text" id="salespersonPassword" placeholder="默认 123456">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelSalespersonBtn">取消</button>
+                <button class="btn btn-primary" id="saveSalespersonBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 分配客户弹窗 -->
+    <div class="modal" id="assignModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>分配客户</h3>
+                <button class="modal-close" id="closeAssignModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="assignForm">
+                    <input type="hidden" id="assignCustomerId">
+                    <div class="form-group">
+                        <label>客户</label>
+                        <input type="text" id="assignCustomerName" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>分配给 <span class="required">*</span></label>
+                        <select id="assignSalesperson" required></select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelAssignBtn">取消</button>
+                <button class="btn btn-primary" id="saveAssignBtn">确认分配</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 批量导入客户弹窗 -->
+    <div class="modal" id="batchImportCustomerModal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h3>批量导入客户</h3>
+                <button class="modal-close" id="closeBatchImportCustomerModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="info-banner">
+                    <span class="icon">💡</span>
+                    <span>支持粘贴文本或上传 CSV 文件。格式：客户编码(可选),客户名称,联系电话,邮箱,地址,备注,归属销售(可选)。每行一条。归属销售为空或不匹配则放入公共库。</span>
+                </div>
+                <div class="form-group">
+                    <label>上传 CSV 文件</label>
+                    <input type="file" id="customerFileInput" accept=".csv,.txt" style="margin-bottom:12px;">
+                </div>
+                <div class="form-group">
+                    <label>客户数据（也可手动粘贴）</label>
+                    <textarea id="customerBatchData" rows="10" placeholder=",深圳科技有限,13800138001,tech@example.com,深圳市南山区,大客户,王小明&#10;,广州贸易公司,13900139002,,广州市天河区,,李红梅&#10;..."></textarea>
+                </div>
+                <div class="import-preview" id="customerImportPreview"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelBatchImportCustomerBtn">取消</button>
+                <button class="btn btn-primary" id="saveBatchImportCustomerBtn">导入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 修改密码弹窗 -->
+    <div class="modal" id="changePasswordModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>修改密码</h3>
+                <button class="modal-close" id="closeChangePasswordModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="changePasswordForm">
+                    <div class="form-group">
+                        <label>原密码 <span class="required">*</span></label>
+                        <input type="password" id="oldPassword" required>
+                    </div>
+                    <div class="form-group">
+                        <label>新密码 <span class="required">*</span></label>
+                        <input type="password" id="newPassword" required placeholder="请输入新密码">
+                    </div>
+                    <div class="form-group">
+                        <label>确认新密码 <span class="required">*</span></label>
+                        <input type="password" id="confirmPassword" required placeholder="再次输入新密码">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelChangePasswordBtn">取消</button>
+                <button class="btn btn-primary" id="saveChangePasswordBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 操作日志弹窗 -->
+    <div class="modal" id="logsModal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h3>操作日志</h3>
+                <button class="modal-close" id="closeLogsModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group" style="display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <label>筛选操作类型</label>
+                        <select id="logFilterAction" style="padding:8px 12px;border:1px solid #ddd;border-radius:8px;">
+                            <option value="">全部</option>
+                            <option value="新建客户">新建客户</option>
+                            <option value="编辑客户">编辑客户</option>
+                            <option value="删除客户">删除客户</option>
+                            <option value="导入订单">导入订单</option>
+                            <option value="删除订单">删除订单</option>
+                            <option value="分配客户">分配客户</option>
+                            <option value="移入公共库">移入公共库</option>
+                            <option value="修改密码">修改密码</option>
+                            <option value="云端同步">云端同步</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-secondary" id="exportLogsBtn">📥 导出日志</button>
+                </div>
+                <div class="table-container" style="max-height:400px;overflow-y:auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>时间</th>
+                                <th>用户</th>
+                                <th>角色</th>
+                                <th>操作</th>
+                                <th>详情</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsTable"></tbody>
+                    </table>
+                </div>
+                <div id="logsEmpty" style="text-align:center;padding:20px;color:#888;display:none;">暂无日志</div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="closeLogsBtn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 云端同步设置 -->
+    <div class="modal" id="syncSettingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>云端同步设置</h3>
+                <button class="modal-close" id="closeSyncSettingsModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="info-banner">
+                    <span class="icon">ℹ️</span>
+                    <span>配置腾讯云 CloudBase 后，数据自动同步到云端，多台设备共享数据。</span>
+                </div>
+                <div class="form-group">
+                    <label>CloudBase 环境 ID</label>
+                    <input type="text" id="cloudbaseEnvId" placeholder="例如：your-env-id-xxx">
+                    <small style="color:#888;display:block;margin-top:4px;">
+                        在 <a href="https://console.cloud.tencent.com/tcb" target="_blank" style="color:#4a9eff;">腾讯云 CloudBase 控制台</a> 创建环境并获取环境 ID
+                    </small>
+                </div>
+                <div class="info-banner" style="background:#fff3e0;border-color:#ffe0b2;color:#e65100;margin-top:12px;">
+                    <span class="icon">⚠️</span>
+                    <span>创建环境后，进入数据库设置，将安全规则设为：<br>
+                    <code style="background:#fff;padding:2px 6px;border-radius:4px;">{"read":true,"write":true}</code>
+                    </span>
+                </div>
+                <div id="syncStatus" style="margin-top:12px;padding:12px;border-radius:8px;font-size:14px;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelSyncSettingsBtn">取消</button>
+                <button class="btn btn-danger" id="disconnectSyncBtn" style="display:none;">断开同步</button>
+                <button class="btn btn-primary" id="saveSyncSettingsBtn">保存并连接</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PWA 安装提示 -->
+    <div class="pwa-install-banner" id="pwaInstallBanner" style="display:none;">
+        <span>📲 添加到主屏幕，像 App 一样使用</span>
+        <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary btn-sm" id="installPwaBtn">安装</button>
+            <button class="btn btn-secondary btn-sm" id="dismissPwaBtn">关闭</button>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').then(reg => {
+            console.log('Service Worker registered:', reg.scope);
+        }).catch(err => {
+            console.log('Service Worker registration failed:', err);
+        });
+    }
+    </script>
+</body>
+</html>
